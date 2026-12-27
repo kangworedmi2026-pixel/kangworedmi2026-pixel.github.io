@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.bukukeuangan.app",
+    "sha256_cert_fingerprints": ["E7:65:FE:06:F5:60:49:7B:6C:03:99:36:DD:51:8F:E4:DC:C7:E7:C0:5A:C3:50:FC:0C:87:61:2D:08:6E:3F:80"]
+  }
+}]
