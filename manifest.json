@@ -1,0 +1,19 @@
+{
+  "name": "Buku Keuangan v3.0",
+  "short_name": "BukuKeuangan",
+  "description": "Aplikasi pencatatan keuangan pribadi dan sinkronisasi Google Sheet.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
