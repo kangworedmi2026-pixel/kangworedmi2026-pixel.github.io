@@ -98,6 +98,9 @@
       </div>
 
       <div class="px-4 -mt-14 relative z-20 space-y-5">
+                <!-- Banner Pengingat Angsuran Bank -->
+        <div id="ui-loan-reminder-dashboard" class="hidden surface bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800/70 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm"></div>
+
         <!-- Banner Arsip (Dashboard) -->
         <div id="ui-archived-banner-dashboard" class="hidden bg-amber-50 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2 min-w-0">
@@ -2596,5 +2599,567 @@
       });
     }
 </script>
+
+  <!-- ==================== MODAL ADD LOAN (PINJAMAN BANK) ==================== -->
+  <div id="modalAddLoan" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-end sm:items-center justify-center z-50">
+    <div class="surface bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="loanModalTitle" class="text-base font-bold text-main">Tambah Pinjaman Bank</h3>
+        <button type="button" onclick="app.closeModal('modalAddLoan')" class="p-1 text-slate-400 hover:text-main"><span class="material-symbols-outlined block">close</span></button>
+      </div>
+      <form onsubmit="app.handleAddLoan(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-sub mb-1">Nama Bank / Pinjaman</label>
+          <input type="text" id="loanBankName" required placeholder="Contoh: KUR BRI, KTA Mandiri" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-sub mb-1">Plafon Pinjaman (Rp)</label>
+            <input type="text" id="loanPrincipal" inputmode="numeric" required placeholder="50.000.000" oninput="app.formatInputRp(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-sub mb-1">Tenor (Bulan)</label>
+            <input type="number" id="loanTenor" min="1" max="360" required value="12" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-sub mb-1">Suku Bunga (%)</label>
+            <input type="text" id="loanRate" inputmode="decimal" required placeholder="6" value="6" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-sub mb-1">Satuan Bunga</label>
+            <select id="loanRateUnit" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+              <option value="year">Per Tahun (% p.a.)</option>
+              <option value="month">Per Bulan (%)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-sub mb-1">Metode Bunga</label>
+            <select id="loanMethod" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+              <option value="flat">Flat (Tetap)</option>
+              <option value="efektif">Efektif (Menurun)</option>
+              <option value="anuitas">Anuitas</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-sub mb-1">Tgl Jatuh Tempo (1–28)</label>
+            <input type="number" id="loanDueDay" min="1" max="28" required value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-sub mb-1">Tanggal Pencairan</label>
+            <input type="date" id="loanStartDate" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-sub mb-1">Sumber Bayar / Cek Saldo</label>
+            <select id="loanAccount" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main"></select>
+          </div>
+        </div>
+        <div id="loanPaidMonthsWrap" class="hidden">
+          <label class="block text-[11px] font-bold text-sub mb-1">Angsuran Sudah Dibayar (Bulan)</label>
+          <input type="number" id="loanPaidMonths" min="0" max="360" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+        </div>
+        <button type="submit" id="loanSubmitBtn" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-sm touch-fx mt-2">Simpan Pinjaman Bank</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL LOAN SCHEDULE ==================== -->
+  <div id="modalLoanSchedule" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-end sm:items-center justify-center z-50">
+    <div class="surface bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] flex flex-col shadow-xl">
+      <div class="flex justify-between items-start mb-3">
+        <div>
+          <h3 id="loanScheduleTitle" class="text-base font-bold text-main">Jadwal Angsuran</h3>
+          <p id="loanScheduleSub" class="text-[11px] text-slate-400"></p>
+        </div>
+        <button type="button" onclick="app.closeModal('modalLoanSchedule')" class="p-1 text-slate-400 hover:text-main"><span class="material-symbols-outlined block">close</span></button>
+      </div>
+      <div class="overflow-auto flex-1 border border-slate-100 dark:border-slate-700 rounded-xl">
+        <table class="w-full text-[11px] text-left">
+          <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 sticky top-0">
+            <tr>
+              <th class="py-2 px-1.5">Bln</th>
+              <th class="py-2 px-1.5">Jatuh Tempo</th>
+              <th class="py-2 px-1.5 text-right">Pokok</th>
+              <th class="py-2 px-1.5 text-right">Bunga</th>
+              <th class="py-2 px-1.5 text-right">Total</th>
+              <th class="py-2 px-1.5 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="loanScheduleBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+    // === FITUR BARU: PINJAMAN BANK (FLAT, EFEKTIF, ANUITAS), DETEKSI KEKURANGAN & PENGINGAT ===
+    app.debtSubTab = 'umum'; // 'umum' | 'bank'
+    app.activeLoanScheduleId = null;
+
+    app.getLoans = function() {
+      if (!Array.isArray(this.state.loans)) this.state.loans = [];
+      return this.state.loans;
+    };
+
+    app.calcLoanSchedule = function(loan) {
+      const P = Math.max(0, Number(loan.principal) || 0);
+      const n = Math.max(1, parseInt(loan.tenor, 10) || 1);
+      const rawRate = Math.max(0, Number(loan.rate) || 0);
+      const r = (loan.rateUnit === 'month' ? rawRate : (rawRate / 12)) / 100;
+      const method = loan.method || 'flat'; // flat | efektif | anuitas
+
+      const rows = [];
+      let rem = P;
+      const startParts = (loan.startDate || new Date().toISOString().slice(0, 10)).split('-');
+      const sy = parseInt(startParts[0], 10);
+      const sm = parseInt(startParts[1], 10) - 1;
+      const dueDay = Math.min(28, Math.max(1, parseInt(loan.dueDay, 10) || 10));
+
+      for (let i = 1; i <= n; i++) {
+        let pokok = 0, bunga = 0, total = 0;
+        if (method === 'flat') {
+          pokok = P / n;
+          bunga = P * r;
+          total = pokok + bunga;
+        } else if (method === 'efektif') {
+          pokok = P / n;
+          bunga = rem * r;
+          total = pokok + bunga;
+        } else {
+          // anuitas
+          if (r === 0) {
+            total = P / n;
+            pokok = total;
+            bunga = 0;
+          } else {
+            total = P * (r / (1 - Math.pow(1 + r, -n)));
+            bunga = rem * r;
+            pokok = total - bunga;
+          }
+        }
+        pokok = Math.round(pokok);
+        bunga = Math.round(bunga);
+        if (i === n) {
+          pokok = Math.round(rem);
+          total = pokok + bunga;
+        } else {
+          total = pokok + bunga;
+        }
+        rem = Math.max(0, Math.round(rem - pokok));
+        const dDate = new Date(sy, sm + i, dueDay);
+        const yyyy = dDate.getFullYear();
+        const mm = String(dDate.getMonth() + 1).padStart(2, '0');
+        const dd = String(dDate.getDate()).padStart(2, '0');
+        rows.push({ month: i, date: `${yyyy}-${mm}-${dd}`, pokok, bunga, total, remaining: rem });
+      }
+      return rows;
+    };
+
+    app.getLoanNextInfo = function(loan) {
+      const paid = Math.max(0, parseInt(loan.paidMonths, 10) || 0);
+      const sched = this.calcLoanSchedule(loan);
+      if (paid >= sched.length) {
+        return { isDone: true, nextRow: null, daysLeft: null, accBalance: 0, shortfall: 0 };
+      }
+      const nextRow = sched[paid];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const due = new Date(nextRow.date + 'T00:00:00');
+      const daysLeft = Math.round((due - today) / 86400000);
+      let accBalance = 0;
+      if (loan.accountId) {
+        const acc = this.state.accounts.find(a => a.id === loan.accountId);
+        accBalance = acc ? (Number(acc.balance) || 0) : 0;
+      } else {
+        accBalance = this.state.accounts
+          .filter(a => a.bookId === this.state.activeBookId)
+          .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+      }
+      const shortfall = Math.max(0, nextRow.total - accBalance);
+      return { isDone: false, nextRow, daysLeft, accBalance, shortfall, totalMonths: sched.length, paidMonths: paid };
+    };
+
+    app.switchDebtTab = function(tab) {
+      this.debtSubTab = tab;
+      this.renderDebts();
+    };
+
+    app.editingLoanId = null;
+
+    app._fillLoanAccountSelect = function(selectedId = '') {
+      const sel = document.getElementById('loanAccount');
+      if (!sel) return;
+      const accs = this.state.accounts.filter(a => a.bookId === this.state.activeBookId);
+      sel.innerHTML = `<option value="">-- Total Saldo Semua Dompet --</option>` +
+        accs.map(a => `<option value="${a.id}">${this.esc(a.name)} (${this.formatRp(a.balance)})</option>`).join('');
+      sel.value = selectedId || '';
+    };
+
+    app.openAddLoanModal = function() {
+      if (!this.guardNotArchived()) return;
+      this.editingLoanId = null;
+      const t = document.getElementById('loanModalTitle');
+      if (t) t.textContent = 'Tambah Pinjaman Bank';
+      const btn = document.getElementById('loanSubmitBtn');
+      if (btn) btn.textContent = 'Simpan Pinjaman Bank';
+      const pmWrap = document.getElementById('loanPaidMonthsWrap');
+      if (pmWrap) pmWrap.classList.add('hidden');
+      this._fillLoanAccountSelect('');
+      const sd = document.getElementById('loanStartDate');
+      if (sd) sd.value = new Date().toISOString().slice(0, 10);
+      this.openModal('modalAddLoan');
+    };
+
+    app.openEditLoanModal = function(id) {
+      if (!this.guardNotArchived()) return;
+      const loan = this.getLoans().find(x => x.id === id);
+      if (!loan) return;
+      this.editingLoanId = id;
+      const t = document.getElementById('loanModalTitle');
+      if (t) t.textContent = 'Edit Pinjaman Bank';
+      const btn = document.getElementById('loanSubmitBtn');
+      if (btn) btn.textContent = 'Simpan Perubahan';
+      const pmWrap = document.getElementById('loanPaidMonthsWrap');
+      if (pmWrap) pmWrap.classList.remove('hidden');
+
+      document.getElementById('loanBankName').value = loan.bankName || '';
+      document.getElementById('loanPrincipal').value = Number(loan.principal || 0).toLocaleString('id-ID');
+      document.getElementById('loanRate').value = loan.rate ?? 0;
+      document.getElementById('loanRateUnit').value = loan.rateUnit || 'year';
+      document.getElementById('loanTenor').value = loan.tenor || 12;
+      document.getElementById('loanMethod').value = loan.method || 'flat';
+      document.getElementById('loanDueDay').value = loan.dueDay || 10;
+      document.getElementById('loanStartDate').value = loan.startDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('loanPaidMonths').value = parseInt(loan.paidMonths, 10) || 0;
+      this._fillLoanAccountSelect(loan.accountId || '');
+      this.openModal('modalAddLoan');
+    };
+
+    app.handleAddLoan = function(e) {
+      e.preventDefault();
+      if (!this.guardNotArchived()) return;
+      const bankName = document.getElementById('loanBankName').value.trim();
+      const principal = this.parseRp(document.getElementById('loanPrincipal').value);
+      const rate = parseFloat(String(document.getElementById('loanRate').value).replace(',', '.')) || 0;
+      const rateUnit = document.getElementById('loanRateUnit').value;
+      const tenor = Math.max(1, parseInt(document.getElementById('loanTenor').value, 10) || 12);
+      const method = document.getElementById('loanMethod').value;
+      const dueDay = Math.min(28, Math.max(1, parseInt(document.getElementById('loanDueDay').value, 10) || 10));
+      const startDate = document.getElementById('loanStartDate').value || new Date().toISOString().slice(0, 10);
+      const accountId = document.getElementById('loanAccount').value || '';
+      if (!bankName || principal <= 0) return;
+
+      if (this.editingLoanId) {
+        const loan = this.getLoans().find(x => x.id === this.editingLoanId);
+        if (loan) {
+          const pm = Math.min(tenor, Math.max(0, parseInt(document.getElementById('loanPaidMonths').value, 10) || 0));
+          loan.bankName = bankName;
+          loan.principal = principal;
+          loan.rate = rate;
+          loan.rateUnit = rateUnit;
+          loan.tenor = tenor;
+          loan.method = method;
+          loan.dueDay = dueDay;
+          loan.startDate = startDate;
+          loan.accountId = accountId;
+          loan.paidMonths = pm;
+        }
+        this.editingLoanId = null;
+        e.target.reset();
+        this.closeModal('modalAddLoan');
+        this.debtSubTab = 'bank';
+        this.saveAndSync();
+        this.toast('Perubahan pinjaman bank disimpan');
+      } else {
+        this.getLoans().push({
+          id: this.uid('ln'),
+          bookId: this.state.activeBookId,
+          bankName,
+          principal,
+          rate,
+          rateUnit,
+          tenor,
+          method,
+          dueDay,
+          startDate,
+          accountId,
+          paidMonths: 0
+        });
+        e.target.reset();
+        this.closeModal('modalAddLoan');
+        this.debtSubTab = 'bank';
+        this.saveAndSync();
+        this.toast('Pinjaman bank berhasil ditambahkan');
+      }
+    };
+
+    app.payLoanInstallment = function(id) {
+      if (!this.guardNotArchived()) return;
+      const loan = this.getLoans().find(x => x.id === id);
+      if (!loan) return;
+      const info = this.getLoanNextInfo(loan);
+      if (info.isDone) return;
+
+      let targetAccId = loan.accountId;
+      if (!targetAccId) {
+        const firstAcc = this.state.accounts.find(a => a.bookId === this.state.activeBookId);
+        if (!firstAcc) { this.toast('Buat dompet terlebih dahulu'); return; }
+        targetAccId = firstAcc.id;
+      }
+      const acc = this.state.accounts.find(a => a.id === targetAccId);
+      if (!acc) { this.toast('Dompet sumber tidak ditemukan'); return; }
+
+      const amt = info.nextRow.total;
+      const msg = `Catat pembayaran angsuran ke-${info.nextRow.month} ${loan.bankName} sebesar ${this.formatRp(amt)} dari ${acc.name}?`;
+      if (!confirm(msg)) return;
+
+      acc.balance = (Number(acc.balance) || 0) - amt;
+      this.state.transactions.unshift({
+        id: this.uid('t'),
+        bookId: this.state.activeBookId,
+        type: 'expense',
+        amount: amt,
+        category: 'Tagihan',
+        accountId: acc.id,
+        date: new Date().toISOString().slice(0, 10),
+        note: `Angsuran ${loan.bankName} ke-${info.nextRow.month}/${loan.tenor} (Pokok ${this.formatRp(info.nextRow.pokok)} + Bunga ${this.formatRp(info.nextRow.bunga)})`
+      });
+      loan.paidMonths = (parseInt(loan.paidMonths, 10) || 0) + 1;
+      this.saveAndSync();
+      this.toast(`Angsuran ke-${info.nextRow.month} ${loan.bankName} berhasil dicatat`);
+    };
+
+    app.deleteLoan = function(id) {
+      if (!this.guardNotArchived()) return;
+      if (!confirm('Hapus data pinjaman bank ini?')) return;
+      this.state.loans = this.getLoans().filter(x => x.id !== id);
+      this.saveAndSync();
+      this.toast('Pinjaman bank dihapus');
+    };
+
+    app.openLoanScheduleModal = function(id) {
+      const loan = this.getLoans().find(x => x.id === id);
+      if (!loan) return;
+      this.activeLoanScheduleId = id;
+      const sched = this.calcLoanSchedule(loan);
+      const paid = parseInt(loan.paidMonths, 10) || 0;
+      const labelMethod = loan.method === 'anuitas' ? 'Anuitas' : loan.method === 'efektif' ? 'Efektif' : 'Flat';
+      document.getElementById('loanScheduleTitle').textContent = `${loan.bankName} (${labelMethod})`;
+      document.getElementById('loanScheduleSub').textContent = `Plafon ${this.formatRp(loan.principal)} • Bunga ${loan.rate}%/${loan.rateUnit === 'month' ? 'bln' : 'thn'} • ${loan.tenor} bln`;
+      const tbody = document.getElementById('loanScheduleBody');
+      tbody.innerHTML = sched.map(r => {
+        const isPaid = r.month <= paid;
+        return `
+          <tr class="border-b border-slate-100 dark:border-slate-700/60 ${isPaid ? 'bg-emerald-50/50 dark:bg-emerald-900/20 text-slate-400' : ''}">
+            <td class="py-2 px-1.5 font-bold">${r.month}</td>
+            <td class="py-2 px-1.5 whitespace-nowrap">${r.date}</td>
+            <td class="py-2 px-1.5 text-right whitespace-nowrap">${this.formatRp(r.pokok)}</td>
+            <td class="py-2 px-1.5 text-right whitespace-nowrap">${this.formatRp(r.bunga)}</td>
+            <td class="py-2 px-1.5 text-right font-bold whitespace-nowrap">${this.formatRp(r.total)}</td>
+            <td class="py-2 px-1.5 text-center">${isPaid ? '<span class="text-[9px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-bold">Lunas</span>' : '<span class="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">Belum</span>'}</td>
+          </tr>
+        `;
+      }).join('');
+      this.openModal('modalLoanSchedule');
+    };
+
+    app.openLoanCalendarReminder = function(id) {
+      const loan = this.getLoans().find(x => x.id === id);
+      if (!loan) return;
+      const info = this.getLoanNextInfo(loan);
+      if (info.isDone) return;
+      const dateCompact = info.nextRow.date.replace(/-/g, '');
+      const title = encodeURIComponent(`Bayar Angsuran ${loan.bankName} (${this.formatRp(info.nextRow.total)})`);
+      const details = encodeURIComponent(`Angsuran ke-${info.nextRow.month}/${loan.tenor}\nPokok: ${this.formatRp(info.nextRow.pokok)}\nBunga: ${this.formatRp(info.nextRow.bunga)}\nTotal: ${this.formatRp(info.nextRow.total)}\n\nDibuka dari Buku Keuangan v3.0`);
+      const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dateCompact}/${dateCompact}&details=${details}&recur=RRULE:FREQ=MONTHLY;COUNT=${loan.tenor - info.paidMonths}`;
+      window.open(url, '_blank');
+    };
+
+    app.requestLoanNotif = function() {
+      if (!('Notification' in window)) {
+        this.toast('Browser ini tidak mendukung notifikasi lokal');
+        return;
+      }
+      Notification.requestPermission().then(res => {
+        if (res === 'granted') {
+          this.checkAndShowLoanReminders(true);
+          this.toast('Pengingat notifikasi aktif!');
+        } else {
+          this.toast('Izin notifikasi ditolak');
+        }
+      });
+    };
+
+    app.checkAndShowLoanReminders = function(forceNotify = false) {
+      const loans = this.getLoans().filter(l => l.bookId === this.state.activeBookId);
+      const urgent = [];
+      loans.forEach(l => {
+        const info = this.getLoanNextInfo(l);
+        if (!info.isDone && info.daysLeft !== null && info.daysLeft <= 7) {
+          urgent.push({ loan: l, info });
+        }
+      });
+
+      const banner = document.getElementById('ui-loan-reminder-dashboard');
+      if (banner) {
+        if (urgent.length === 0) {
+          banner.classList.add('hidden');
+        } else {
+          banner.classList.remove('hidden');
+          const top = urgent.sort((a, b) => a.info.daysLeft - b.info.daysLeft)[0];
+          const dl = top.info.daysLeft;
+          const timeText = dl < 0 ? `Terlambat ${Math.abs(dl)} hari` : dl === 0 ? 'Jatuh tempo HARI INI' : `Jatuh tempo ${dl} hari lagi`;
+          const statusText = top.info.shortfall > 0
+            ? `<span class="text-rose-600 font-bold">Kurang ${this.formatRp(top.info.shortfall)}</span>`
+            : `<span class="text-emerald-600 font-bold">Saldo Aman</span>`;
+          banner.innerHTML = `
+            <div onclick="app.switchDebtTab('bank'); app.nav('debts');" class="cursor-pointer flex items-center justify-between gap-2 w-full">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="material-symbols-outlined text-[20px] ${dl <= 1 || top.info.shortfall > 0 ? 'text-rose-500' : 'text-amber-500'} flex-shrink-0">notifications_active</span>
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold text-main truncate">Angsuran ${this.esc(top.loan.bankName)} (${this.formatRp(top.info.nextRow.total)})</p>
+                  <p class="text-[10px] text-sub">${timeText} • ${statusText}</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold text-blue-600 flex-shrink-0">Cek →</span>
+            </div>
+          `;
+        }
+      }
+
+      if (forceNotify && 'Notification' in window && Notification.permission === 'granted' && urgent.length > 0) {
+        const top = urgent[0];
+        new Notification(`Pengingat Angsuran ${top.loan.bankName}`, {
+          body: `Tagihan ${this.formatRp(top.info.nextRow.total)} (${top.info.daysLeft <= 0 ? 'Jatuh tempo!' : 'H-' + top.info.daysLeft}). ${top.info.shortfall > 0 ? 'Kurang ' + this.formatRp(top.info.shortfall) : 'Saldo cukup.'}`,
+          icon: './icon-512.png'
+        });
+      }
+    };
+
+    const _origRenderDebtsBase = app.renderDebts.bind(app);
+    app.renderDebts = function() {
+      const wrap = document.getElementById('ui-list-debts');
+      if (!wrap) return;
+
+      const loansCount = this.getLoans().filter(l => l.bookId === this.state.activeBookId).length;
+      const debtsCount = this.state.debts.filter(d => d.bookId === this.state.activeBookId).length;
+
+      const tabsHtml = `
+        <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl gap-1 mb-3">
+          <button type="button" onclick="app.switchDebtTab('umum')" class="flex-1 py-1.5 text-xs font-bold rounded-lg transition ${this.debtSubTab === 'umum' ? 'bg-white dark:bg-slate-700 text-main shadow-sm' : 'text-slate-500'}">Hutang/Piutang (${debtsCount})</button>
+          <button type="button" onclick="app.switchDebtTab('bank')" class="flex-1 py-1.5 text-xs font-bold rounded-lg transition ${this.debtSubTab === 'bank' ? 'bg-white dark:bg-slate-700 text-main shadow-sm' : 'text-slate-500'}">Pinjaman Bank (${loansCount})</button>
+        </div>
+      `;
+
+      if (this.debtSubTab === 'umum') {
+        _origRenderDebtsBase();
+        wrap.innerHTML = tabsHtml + wrap.innerHTML;
+        return;
+      }
+
+      const loans = this.getLoans().filter(l => l.bookId === this.state.activeBookId);
+      const headerActions = `
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <button type="button" onclick="app.requestLoanNotif()" class="text-[11px] bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 touch-fx">
+            <span class="material-symbols-outlined text-[14px]">notifications</span> Aktifkan Notif
+          </button>
+          <button type="button" onclick="app.openAddLoanModal()" class="text-[11px] bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 touch-fx">
+            <span class="material-symbols-outlined text-[14px]">add</span> Pinjaman Bank
+          </button>
+        </div>
+      `;
+
+      if (loans.length === 0) {
+        wrap.innerHTML = tabsHtml + headerActions + `<div class="surface bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Belum ada data pinjaman bank.<br>Tambahkan dengan bunga <b>Flat, Efektif, atau Anuitas</b>.</div>`;
+        return;
+      }
+
+      const cards = loans.map(l => {
+        const info = this.getLoanNextInfo(l);
+        const methodBadge = l.method === 'anuitas' ? 'Anuitas' : l.method === 'efektif' ? 'Efektif' : 'Flat';
+        const pct = Math.min(100, Math.round(((l.paidMonths || 0) / l.tenor) * 100));
+
+        if (info.isDone) {
+          return `
+            <div class="surface bg-white rounded-2xl p-4 border border-emerald-200 dark:border-emerald-800">
+              <div class="flex justify-between items-start gap-2">
+                <div>
+                  <p class="text-sm font-bold text-main">${this.esc(l.bankName)} <span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full ml-1 font-bold">LUNAS</span></p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Plafon ${this.formatRp(l.principal)} • ${methodBadge} • ${l.tenor} bln</p>
+                </div>
+                <button type="button" onclick="app.deleteLoan('${l.id}')" class="p-1 text-slate-400 hover:text-rose-500"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+              </div>
+              <div class="mt-2 flex gap-2">
+                <button type="button" onclick="app.openLoanScheduleModal('${l.id}')" class="text-[11px] text-blue-600 font-bold">Lihat Jadwal</button>
+                <button type="button" onclick="app.openEditLoanModal('${l.id}')" class="text-[11px] text-amber-600 font-bold ml-3">Edit</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const dl = info.daysLeft;
+        const dueLabel = dl < 0 ? `Terlambat ${Math.abs(dl)} hari` : dl === 0 ? 'Jatuh Tempo Hari Ini!' : `H-${dl} (${info.nextRow.date})`;
+        const dueClass = dl <= 3 ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300' : dl <= 7 ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+        const accObj = l.accountId ? this.state.accounts.find(a => a.id === l.accountId) : null;
+        const accName = accObj ? accObj.name : 'Total Semua Dompet';
+
+        return `
+          <div class="surface bg-white rounded-2xl p-4 border border-slate-100 space-y-2.5">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-main truncate">${this.esc(l.bankName)} <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 ml-1">${methodBadge}</span></p>
+                <p class="text-[10px] text-slate-400">Plafon ${this.formatRp(l.principal)} • ${l.rate}%/${l.rateUnit === 'month' ? 'bln' : 'thn'} • Progres ${l.paidMonths || 0}/${l.tenor} bln</p>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${dueClass}">${dueLabel}</span>
+            </div>
+
+            <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full bg-blue-600 rounded-full" style="width:${pct}%"></div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 flex justify-between items-center gap-2">
+              <div>
+                <p class="text-[10px] text-slate-400">Angsuran ke-${info.nextRow.month}</p>
+                <p class="text-base font-extrabold text-main">${this.formatRp(info.nextRow.total)}</p>
+                <p class="text-[9px] text-slate-400">Pokok ${this.formatRp(info.nextRow.pokok)} + Bunga ${this.formatRp(info.nextRow.bunga)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[9px] text-slate-400">Cek ${this.esc(accName)}</p>
+                ${info.shortfall > 0
+                  ? `<p class="text-[11px] font-bold text-rose-600">Kurang ${this.formatRp(info.shortfall)}</p>`
+                  : `<p class="text-[11px] font-bold text-emerald-600">Saldo Aman ✓</p>`}
+                <p class="text-[9px] text-slate-400">Saldo: ${this.formatRp(info.accBalance)}</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" onclick="app.payLoanInstallment('${l.id}')" class="flex-1 bg-emerald-600 text-white text-[11px] font-bold py-2 px-2 rounded-lg touch-fx">Bayar Angsuran</button>
+              <button type="button" onclick="app.openEditLoanModal('${l.id}')" class="bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-[11px] font-bold py-2 px-2 rounded-lg touch-fx" title="Edit Pinjaman"><span class="material-symbols-outlined text-[14px] block">edit</span></button>
+              <button type="button" onclick="app.openLoanScheduleModal('${l.id}')" class="bg-slate-100 dark:bg-slate-700 text-main text-[11px] font-bold py-2 px-2.5 rounded-lg touch-fx">Jadwal</button>
+              <button type="button" onclick="app.openLoanCalendarReminder('${l.id}')" class="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 text-[11px] font-bold py-2 px-2.5 rounded-lg touch-fx flex items-center gap-0.5" title="Tambah Pengingat ke Google Kalender"><span class="material-symbols-outlined text-[14px]">calendar_add_on</span></button>
+              <button type="button" onclick="app.deleteLoan('${l.id}')" class="bg-rose-50 dark:bg-rose-900/30 text-rose-600 text-[11px] font-bold py-2 px-2 rounded-lg touch-fx" title="Hapus"><span class="material-symbols-outlined text-[14px] block">delete</span></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.innerHTML = tabsHtml + headerActions + cards;
+    };
+
+    // Hook into dashboard / saveAndSync to refresh loan reminder banner
+    const _origSaveAndSync2 = app.saveAndSync.bind(app);
+    app.saveAndSync = function(persist = true, skipAutoSync = false) {
+      _origSaveAndSync2(persist, skipAutoSync);
+      this.checkAndShowLoanReminders(false);
+    };
+    setTimeout(() => { if (app.checkAndShowLoanReminders) app.checkAndShowLoanReminders(false); }, 600);
+
+  </script>
 </body>
 </html>
